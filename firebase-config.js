@@ -5,5 +5,5 @@ export const CFG = {
   authDomain: "plan-de-table-437e0.firebaseapp.com",
   projectId: "plan-de-table-437e0",
   appId: "1:551633707362:web:a916867303a8520c068c3b",
-  email: "" // l’adresse du compte partagé que vous créez dans Firebase (les invités ne saisissent que le mot de passe)
+  email: "fsnwei@gmail.com" // l’adresse du compte partagé que vous créez dans Firebase (les invités ne saisissent que le mot de passe)
 };
