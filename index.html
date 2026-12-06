@@ -41,7 +41,8 @@ main{flex:1;min-width:300px;overflow:auto;height:100vh}
 <small>« + » lie des invités qui vont ensemble ; « , » sépare les invités.</small>
 <button class="p" id="add">Ajouter</button>
 <div class="row"><button id="lk">Lier la sélection</button><button id="ul">Délier</button></div>
-<small>Glissez un invité sur une table (ou touchez l’invité puis la table). Un groupe lié est placé ensemble.</small>
+<small>Glissez un invité sur une table (ou touchez l’invité puis la table). Pour déplacer un invité déjà placé : touchez son siège puis une autre table, ou glissez-le. Un groupe lié suit toujours. Glissez un siège vers la liste pour le retirer.</small>
+<div id="act"></div>
 <div id="list"></div>
 <small id="cnt"></small>
 <h2>Tables</h2>
@@ -63,6 +64,7 @@ const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&qu
 const ini=n=>n.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const say=m=>$('#msg').textContent=m;
 function render(){
+ $('#act').innerHTML=pick&&S.guests.some(g=>g.id==pick&&g.t)?'<button id="rm">Retirer de sa table</button>':'';
  const un=S.guests.filter(g=>!g.t).sort((a,b)=>(b.g||0)-(a.g||0)||a.n.localeCompare(b.n));
  $('#list').innerHTML=un.map(g=>`<div class="g${pick==g.id?' on':''}" draggable="true" data-g="${g.id}"><input type="checkbox" data-s="${g.id}"${sel.has(g.id)?' checked':''}><i style="background:${gc(g.g)}"></i><span>${esc(g.n)}</span><b data-d="${g.id}">×</b></div>`).join('');
  $('#cnt').textContent=`${S.guests.length-un.length} placés / ${S.guests.length} invités`;
@@ -71,7 +73,7 @@ function render(){
    if(t.k=='r'){const a=i/t.s*2*Math.PI-Math.PI/2,r=W/2+14;x=W/2+r*Math.cos(a);y=W/2+r*Math.sin(a)}
    else{const p=(i+.5)/t.s*4*W,sd=Math.floor(p/W),f=p%W;[x,y]=[[f,-14],[W+14,f],[W-f,W+14],[-14,W-f]][sd]}
    const g=gs[i];
-   d+=`<div class="seat${g?' f':''}" style="left:${x-12}px;top:${y-12}px;${g?`background:${g.g?gc(g.g):'var(--ac)'}`:''}"${g?` data-u="${g.id}" title="${esc(g.n)}"`:''}>${g?esc(ini(g.n)):''}</div>`}
+   d+=`<div class="seat${g?' f':''}" style="left:${x-12}px;top:${y-12}px;${g?`background:${g.g?gc(g.g):'var(--ac)'}${pick==g.id?';box-shadow:0 0 0 3px var(--tx)':''}`:''}"${g?` data-u="${g.id}" title="${esc(g.n)}" draggable="true"`:''}>${g?esc(ini(g.n)):''}</div>`}
   return `<div class="tb ${t.k}" data-t="${t.id}" style="left:${t.x}px;top:${t.y}px">${d}<div class="c"><span class="nm" contenteditable="true">${esc(t.n)}</span><small>${gs.length}/${t.s}</small><div class="ct"><b data-m>−</b><b data-p>+</b><b data-x>×</b></div></div><div class="names">${gs.map(g=>esc(g.n)).join(', ')}</div></div>`}).join('');
 }
 function addTable(k){const n=S.tables.length,s=Math.max(2,Math.min(20,+$('#ns').value||8));
@@ -101,7 +103,7 @@ $('#list').addEventListener('dragstart',e=>{const el=e.target.closest('.g');if(e
 cv.addEventListener('dragover',e=>{if(e.target.closest('.tb'))e.preventDefault()});
 cv.addEventListener('drop',e=>{const el=e.target.closest('.tb');if(el){e.preventDefault();seat(e.dataTransfer.getData('text/plain'),el.dataset.t)}});
 cv.addEventListener('click',e=>{const el=e.target.closest('.tb');if(!el)return;const t=S.tables.find(x=>x.id==el.dataset.t),d=e.target.dataset;
- if(d.u){S.guests.find(g=>g.id==d.u).t=0;save();render()}
+ if(d.u){pick=pick==d.u?null:d.u;say(pick?'Touchez une autre table pour déplacer '+S.guests.find(g=>g.id==pick).n+' (et son groupe lié).':'');render()}
  else if('x' in d){S.guests.forEach(g=>{if(g.t==t.id)g.t=0});S.tables=S.tables.filter(x=>x!=t);save();render()}
  else if('p' in d&&t.s<20){t.s++;save();render()}
  else if('m' in d&&t.s>2&&t.s>S.guests.filter(g=>g.t==t.id).length){t.s--;save();render()}});
@@ -111,5 +113,9 @@ cv.addEventListener('pointerdown',e=>{const el=e.target.closest('.tb');if(!el||e
  const m=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>4)mv=true;if(mv){t.x=Math.max(30,ox+dx);t.y=Math.max(30,oy+dy);el.style.left=t.x+'px';el.style.top=t.y+'px'}};
  const u=()=>{el.removeEventListener('pointermove',m);el.removeEventListener('pointerup',u);if(mv)save();else if(pick)seat(pick,t.id)};
  el.addEventListener('pointermove',m);el.addEventListener('pointerup',u)});
+$('#act').onclick=e=>{if(e.target.id=='rm'){const g=S.guests.find(x=>x.id==pick);if(g)g.t=0;pick=null;say('');save();render()}};
+cv.addEventListener('dragstart',e=>{const s=e.target.closest('[data-u]');if(s)e.dataTransfer.setData('text/plain',s.dataset.u)});
+$('#list').addEventListener('dragover',e=>e.preventDefault());
+$('#list').addEventListener('drop',e=>{e.preventDefault();const g=S.guests.find(x=>x.id==e.dataTransfer.getData('text/plain'));if(g&&g.t){g.t=0;pick=null;save();render()}});
 render();
 </script></body></html>
