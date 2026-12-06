@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plan de table</title>
+<style>
+:root{--bg:#faf7f2;--pn:#fff;--tx:#2b2622;--mu:#7a7068;--ln:#e4dccf;--ac:#9a6b4f;--tb:#f3ebdd;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1917;--pn:#26221f;--tx:#f0e9e0;--mu:#a89d92;--ln:#3d3732;--ac:#d19a7a;--tb:#332e29;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1917;--pn:#26221f;--tx:#f0e9e0;--mu:#a89d92;--ln:#3d3732;--ac:#d19a7a;--tb:#332e29;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-wrap:wrap;min-height:100vh}
+aside{width:300px;max-width:100%;background:var(--pn);border-right:1px solid var(--ln);padding:14px;display:flex;flex-direction:column;gap:10px}
+h1{font:600 18px Georgia,serif;margin:0}h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin:8px 0 0}
+input,button{font:inherit;color:inherit}
+input[type=text],input[type=number]{width:100%;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg)}
+button{border:1px solid var(--ln);background:var(--bg);border-radius:8px;padding:7px 10px;cursor:pointer}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}
+.row{display:flex;gap:6px}.row>*{flex:1}
+small{color:var(--mu)}
+#list{display:flex;flex-direction:column;gap:4px;max-height:42vh;overflow:auto}
+.g{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);cursor:grab}
+.g.on{outline:2px solid var(--ac)}.g span{flex:1}.g i{width:10px;height:10px;border-radius:50%;border:1px solid var(--ln)}.g b{cursor:pointer;color:var(--mu)}
+main{flex:1;min-width:300px;overflow:auto;height:100vh}
+#cv{position:relative;width:1400px;height:1000px;background-image:radial-gradient(var(--ln) 1px,transparent 1px);background-size:24px 24px}
+.tb{position:absolute;width:130px;height:130px;background:var(--tb);border:2px solid var(--ac);touch-action:none;cursor:move}
+.tb.r{border-radius:50%}.tb.k{border-radius:10px}
+.c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.nm{font-weight:600;outline:none;max-width:90px}
+.ct{display:flex;gap:4px}.ct b{cursor:pointer;width:20px;height:20px;line-height:18px;border:1px solid var(--ln);border-radius:5px;background:var(--pn)}
+.seat{position:absolute;width:24px;height:24px;border-radius:50%;border:1.5px dashed var(--mu);font-size:9px;display:flex;align-items:center;justify-content:center;color:#fff;background:var(--pn)}
+.seat.f{border:1.5px solid var(--pn);cursor:pointer}
+.names{position:absolute;top:166px;left:-20px;width:170px;text-align:center;font-size:11px;color:var(--mu)}
+.tb.over{box-shadow:0 0 0 4px var(--ac)}
+#msg{color:var(--ac);min-height:18px}
+@media(max-width:760px){aside{width:100%}main{height:80vh}}
+</style></head><body>
+<aside>
+<h1>Plan de table</h1>
+<h2>Invités</h2>
+<input type="text" id="in" placeholder="Marie + Paul, Sophie, …">
+<small>« + » lie des invités qui vont ensemble ; « , » sépare les invités.</small>
+<button class="p" id="add">Ajouter</button>
+<div class="row"><button id="lk">Lier la sélection</button><button id="ul">Délier</button></div>
+<small>Glissez un invité sur une table (ou touchez l’invité puis la table). Un groupe lié est placé ensemble.</small>
+<div id="list"></div>
+<small id="cnt"></small>
+<h2>Tables</h2>
+<div class="row"><input type="number" id="ns" value="8" min="2" max="20" aria-label="Places"><button id="tr">+ Ronde</button><button id="tk">+ Carrée</button></div>
+<div id="msg"></div>
+<button id="rs">Tout effacer</button>
+<small>Sauvegarde automatique dans ce navigateur uniquement.</small>
+</aside>
+<main><div id="cv"></div></main>
+<script>
+const $=s=>document.querySelector(s),cv=$('#cv');
+let S={guests:[],tables:[],groups:0},sel=new Set(),pick=null,rc=0;
+try{const r=localStorage.getItem('pdt');if(r)S=JSON.parse(r)}catch(e){}
+const save=()=>{try{localStorage.setItem('pdt',JSON.stringify(S))}catch(e){}};
+const uid=()=>Math.random().toString(36).slice(2,8);
+const COL=['#c9776b','#5f8fc9','#6aa97b','#b8962f','#9a6bc9','#c96b9a','#4fa8a8','#a8805f'];
+const gc=g=>g?COL[g%COL.length]:'transparent';
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ini=n=>n.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const say=m=>$('#msg').textContent=m;
+function render(){
+ const un=S.guests.filter(g=>!g.t).sort((a,b)=>(b.g||0)-(a.g||0)||a.n.localeCompare(b.n));
+ $('#list').innerHTML=un.map(g=>`<div class="g${pick==g.id?' on':''}" draggable="true" data-g="${g.id}"><input type="checkbox" data-s="${g.id}"${sel.has(g.id)?' checked':''}><i style="background:${gc(g.g)}"></i><span>${esc(g.n)}</span><b data-d="${g.id}">×</b></div>`).join('');
+ $('#cnt').textContent=`${S.guests.length-un.length} placés / ${S.guests.length} invités`;
+ cv.innerHTML=S.tables.map(t=>{const W=130,gs=S.guests.filter(g=>g.t==t.id);let d='';
+  for(let i=0;i<t.s;i++){let x,y;
+   if(t.k=='r'){const a=i/t.s*2*Math.PI-Math.PI/2,r=W/2+14;x=W/2+r*Math.cos(a);y=W/2+r*Math.sin(a)}
+   else{const p=(i+.5)/t.s*4*W,sd=Math.floor(p/W),f=p%W;[x,y]=[[f,-14],[W+14,f],[W-f,W+14],[-14,W-f]][sd]}
+   const g=gs[i];
+   d+=`<div class="seat${g?' f':''}" style="left:${x-12}px;top:${y-12}px;${g?`background:${g.g?gc(g.g):'var(--ac)'}`:''}"${g?` data-u="${g.id}" title="${esc(g.n)}"`:''}>${g?esc(ini(g.n)):''}</div>`}
+  return `<div class="tb ${t.k}" data-t="${t.id}" style="left:${t.x}px;top:${t.y}px">${d}<div class="c"><span class="nm" contenteditable="true">${esc(t.n)}</span><small>${gs.length}/${t.s}</small><div class="ct"><b data-m>−</b><b data-p>+</b><b data-x>×</b></div></div><div class="names">${gs.map(g=>esc(g.n)).join(', ')}</div></div>`}).join('');
+}
+function addTable(k){const n=S.tables.length,s=Math.max(2,Math.min(20,+$('#ns').value||8));
+ S.tables.push({id:uid(),k,s,n:'Table '+(n+1),x:70+(n%5)*220,y:60+Math.floor(n/5)*260});save();render()}
+$('#tr').onclick=()=>addTable('r');$('#tk').onclick=()=>addTable('k');
+function addGuests(){const v=$('#in').value;if(!v.trim())return;
+ v.split(',').forEach(e=>{const ns=e.split('+').map(x=>x.trim()).filter(Boolean);if(!ns.length)return;
+  const g=ns.length>1?++S.groups:0;ns.forEach(n=>S.guests.push({id:uid(),n,g,t:0}))});
+ $('#in').value='';save();render()}
+$('#add').onclick=addGuests;$('#in').onkeydown=e=>{if(e.key=='Enter')addGuests()};
+$('#lk').onclick=()=>{if(sel.size<2){say('Cochez au moins deux invités.');return}
+ const gs=new Set([...sel].map(i=>S.guests.find(g=>g.id==i).g).filter(Boolean)),ng=++S.groups;
+ S.guests.forEach(g=>{if(sel.has(g.id)||(g.g&&gs.has(g.g)))g.g=ng});sel.clear();say('');save();render()};
+$('#ul').onclick=()=>{S.guests.forEach(g=>{if(sel.has(g.id))g.g=0});sel.clear();save();render()};
+$('#rs').onclick=e=>{if(!rc){rc=1;e.target.textContent='Confirmer l’effacement ?';setTimeout(()=>{rc=0;e.target.textContent='Tout effacer'},3000)}else{S={guests:[],tables:[],groups:0};rc=0;e.target.textContent='Tout effacer';save();render()}};
+function seat(gid,tid){const g=S.guests.find(x=>x.id==gid),t=S.tables.find(x=>x.id==tid);if(!g||!t)return;
+ let m=(g.g?S.guests.filter(x=>x.g==g.g):[g]).filter(x=>x.t!=tid);if(!m.length)return;
+ const free=t.s-S.guests.filter(x=>x.t==tid).length;
+ if(free<1){say('Table complète.');return}
+ if(m.length>free){m=[g];say('Pas assez de places pour tout le groupe : seul '+g.n+' est placé.')}else say('');
+ m.forEach(x=>x.t=tid);pick=null;save();render()}
+$('#list').addEventListener('click',e=>{const s=e.target.dataset;
+ if(s.s){e.target.checked?sel.add(s.s):sel.delete(s.s);return}
+ if(s.d){S.guests=S.guests.filter(g=>g.id!=s.d);save();render();return}
+ const el=e.target.closest('.g');if(el){pick=pick==el.dataset.g?null:el.dataset.g;render()}});
+$('#list').addEventListener('dragstart',e=>{const el=e.target.closest('.g');if(el)e.dataTransfer.setData('text/plain',el.dataset.g)});
+cv.addEventListener('dragover',e=>{if(e.target.closest('.tb'))e.preventDefault()});
+cv.addEventListener('drop',e=>{const el=e.target.closest('.tb');if(el){e.preventDefault();seat(e.dataTransfer.getData('text/plain'),el.dataset.t)}});
+cv.addEventListener('click',e=>{const el=e.target.closest('.tb');if(!el)return;const t=S.tables.find(x=>x.id==el.dataset.t),d=e.target.dataset;
+ if(d.u){S.guests.find(g=>g.id==d.u).t=0;save();render()}
+ else if('x' in d){S.guests.forEach(g=>{if(g.t==t.id)g.t=0});S.tables=S.tables.filter(x=>x!=t);save();render()}
+ else if('p' in d&&t.s<20){t.s++;save();render()}
+ else if('m' in d&&t.s>2&&t.s>S.guests.filter(g=>g.t==t.id).length){t.s--;save();render()}});
+cv.addEventListener('focusout',e=>{const el=e.target.closest('.tb');if(el&&e.target.classList.contains('nm')){S.tables.find(x=>x.id==el.dataset.t).n=e.target.textContent.trim()||'Table';save()}});
+cv.addEventListener('pointerdown',e=>{const el=e.target.closest('.tb');if(!el||e.target.closest('.seat,.ct,[contenteditable]'))return;
+ const t=S.tables.find(x=>x.id==el.dataset.t),sx=e.clientX,sy=e.clientY,ox=t.x,oy=t.y;let mv=false;el.setPointerCapture(e.pointerId);
+ const m=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>4)mv=true;if(mv){t.x=Math.max(30,ox+dx);t.y=Math.max(30,oy+dy);el.style.left=t.x+'px';el.style.top=t.y+'px'}};
+ const u=()=>{el.removeEventListener('pointermove',m);el.removeEventListener('pointerup',u);if(mv)save();else if(pick)seat(pick,t.id)};
+ el.addEventListener('pointermove',m);el.addEventListener('pointerup',u)});
+render();
+</script></body></html>
