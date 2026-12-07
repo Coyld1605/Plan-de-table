@@ -40,18 +40,20 @@ details{border:1px solid var(--ln);border-radius:8px;padding:6px 8px;background:
 .nm{user-select:text;-webkit-user-select:text}
 .hd{width:24px;height:24px;border-radius:50%;background:var(--pn);border:1px solid var(--ln);display:flex;align-items:center;justify-content:center;font-size:13px;cursor:grab;touch-action:none}
 .mob{display:none}
-#zc{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;gap:6px;align-items:center}
+#zc{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 20px)}
 #zc button,#zc select{background:var(--pn);box-shadow:0 1px 4px #0003;min-height:38px;min-width:38px;border:1px solid var(--ln);border-radius:10px;color:inherit;font:inherit}
 #zc select{max-width:44vw;padding:0 8px}
 #bn{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:8px;max-width:calc(100% - 16px);background:var(--ac);color:#fff;border-radius:12px;padding:6px 6px 6px 12px;box-shadow:0 2px 8px #0004}
 #bn button{background:#fff3;color:#fff;border:0;min-width:34px;min-height:34px}
 #tot{position:fixed;left:316px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:5;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:9px 12px;box-shadow:0 1px 4px #0003;font-weight:600;font-size:13px}
+#sr{display:flex;flex-direction:column;gap:4px;max-height:30vh;overflow:auto}#sr .g{cursor:pointer}#sr .g small{white-space:nowrap}
+.seat.hl{outline:3px solid var(--tx);outline-offset:2px}
 body.open #zc,body.open #tot{display:none}
 @media(pointer:coarse){.ct b{width:30px;height:30px;line-height:28px}.hd{width:30px;height:30px}.seat{transform:scale(1.2)}}
 @media(max-width:760px){body{display:block}main{min-width:0}
 aside{position:fixed;left:0;right:0;bottom:0;width:100%;max-height:80vh;max-height:80dvh;overflow:auto;z-index:20;transform:translateY(105%);transition:transform .25s;border-right:0;border-top:1px solid var(--ln);border-radius:14px 14px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px #0004}
 body.open aside{transform:none}
-#tot{left:10px;max-width:calc(100% - 150px)}.mob{display:inline-block}#list{max-height:28vh}input,textarea,select{font-size:16px}}
+#tot{top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;left:10px;max-width:calc(100% - 20px)}#bn{top:calc(56px + env(safe-area-inset-top,0px))}.mob{display:inline-block}#list{max-height:28vh}input,textarea,select{font-size:16px}}
 </style></head><body>
 <aside>
 <div class="row"><button class="lang">中文</button><button class="mob" id="dc">▼</button></div>
@@ -65,6 +67,8 @@ body.open aside{transform:none}
 <p><b>修改姓名</b>：点击宾客（列表中的姓名或座位圆点），在上方输入框修改后点“重命名”。</p>
 <p><b>注意</b>：所有人看到的是同一份实时数据，请不要点“清空全部”。两人同时修改同一位宾客时，以最后一次为准。</p>
 </details>
+<input type="text" id="sq" placeholder="🔍 Rechercher un invité" autocomplete="off" enterkeyhint="search">
+<div id="sr"></div>
 <h2 data-i="guests">Invités</h2>
 <input type="text" id="in" placeholder="Marie + Paul, Sophie, …">
 <small data-i="h1">« + » lie des invités qui vont ensemble ; « , » sépare les invités.</small>
@@ -90,7 +94,7 @@ body.open aside{transform:none}
 <main><div id="sz"><div id="cv"></div></div></main>
 <div id="bn"><span id="bnt"></span><button class="mob" id="bno">✎</button><button id="bnx">✕</button></div>
 <div id="tot"></div>
-<div id="zc"><button class="mob" id="dr">👥</button><select id="gt" aria-label="Table"></select><button id="zo" aria-label="Zoom −">−</button><button id="zi" aria-label="Zoom +">+</button><button id="zf" aria-label="Tout voir">⤢</button></div>
+<div id="zc"><button class="mob" id="dr">👥</button><button class="mob" id="sb">🔍</button><select id="gt" aria-label="Table"></select><button id="zo" aria-label="Zoom −">−</button><button id="zi" aria-label="Zoom +">+</button><button id="zf" aria-label="Tout voir">⤢</button></div>
 <div id="lg" hidden><div><h1>Plan de table</h1><input type="password" id="lgp" placeholder="Mot de passe" autocomplete="current-password"><button class="p" id="lgb">Entrer</button><button class="lang">中文</button><small id="lge"></small></div></div>
 <script>
 const $=s=>document.querySelector(s),cv=$('#cv');
@@ -101,14 +105,14 @@ tables:"Tables",tr:"+ Ronde",tk:"+ Rectangle",bk:"Sauvegarde et partage",ex:"Exp
 h3:"Sauvegarde automatique dans ce navigateur uniquement.",stl:"Mode local (non partagé)",sth:"Partagé en direct",lo:"Se déconnecter",lgp:"Mot de passe",lgb:"Entrer",lge:"Mot de passe incorrect.",
 cnt:(a,b)=>a+" placés / "+b+" invités",name:"Nom de l’invité",ren:"Renommer",rm:"Retirer de sa table",sel2:"Cochez au moins deux invités.",full:"Table complète.",
 part:n=>"Pas assez de places pour tout le groupe : seul "+n+" est placé.",pk:n=>"Touchez une autre table pour déplacer "+n+" (et son groupe lié).",fixed:"Nom corrigé.",
-imp:(a,b)=>"Plan importé ("+a+" invités, "+b+" tables). L’ancien plan est gardé en secours.",bad:"Code ou fichier invalide : rien n’a été modifié.",exp:"Fichier exporté ; le code est aussi affiché ci-dessous.",copied:"Code copié.",copy2:"Copiez le code affiché ci-dessous.",tbl:"Table",syn:"Erreur de synchronisation : ",tot:(n,p)=>n+" invités · "+p+" placés · "+(n-p)+" à placer",drw:"Invités",dcl:"Fermer",go:"Aller à une table…",bn:(n,g)=>"Touchez une table pour placer "+n+(g?" (et son groupe)":"")},
+imp:(a,b)=>"Plan importé ("+a+" invités, "+b+" tables). L’ancien plan est gardé en secours.",bad:"Code ou fichier invalide : rien n’a été modifié.",exp:"Fichier exporté ; le code est aussi affiché ci-dessous.",copied:"Code copié.",copy2:"Copiez le code affiché ci-dessous.",tbl:"Table",syn:"Erreur de synchronisation : ",tot:(n,p)=>n+" invités · "+p+" placés · "+(n-p)+" à placer",sph:"🔍 Rechercher un invité",unpl:"non placé",nores:"Aucun résultat",drw:"Invités",dcl:"Fermer",go:"Aller à une table…",bn:(n,g)=>"Touchez une table pour placer "+n+(g?" (et son groupe)":"")},
 zh:{title:"婚礼座位表",guests:"宾客",ph:"小明 + 小红, 小李, …",h1:"“+”连接一起坐的宾客（如夫妻）；“,”分隔不同宾客。",add:"添加",lk:"关联所选",ul:"取消关联",
 h2:"把宾客拖到桌子上（或先点宾客，再点桌子）。已入座的宾客：点其座位圆点选中，再点另一张桌子即可换桌，也可直接拖动圆点。关联的宾客会一起移动。把圆点拖回列表可取消入座。",
 tables:"桌子",tr:"+ 圆桌",tk:"+ 长方桌",bk:"备份与分享",ex:"导出（文件）",cp:"复制代码",imf:"导入文件",bkp:"备份代码：粘贴到此处，然后点“导入代码”",imt:"导入代码",rs:"清空全部",rsc:"确认清空？",
 h3:"仅自动保存在本浏览器中。",stl:"本地模式（未共享）",sth:"实时共享",lo:"退出登录",lgp:"密码",lgb:"进入",lge:"密码错误。",
 cnt:(a,b)=>"已安排 "+a+" / 共 "+b+" 位宾客",name:"宾客姓名",ren:"重命名",rm:"从桌子移除",sel2:"请至少勾选两位宾客。",full:"桌子已满。",
 part:n=>"座位不足，无法安排整组：只安排了"+n+"。",pk:n=>"点击另一张桌子，移动"+n+"（及其关联宾客）。",fixed:"姓名已修改。",
-imp:(a,b)=>"已导入（"+a+" 位宾客，"+b+" 张桌子）。旧方案已作为备份保留。",bad:"代码或文件无效：未作任何修改。",exp:"文件已导出；代码也显示在下方。",copied:"代码已复制。",copy2:"请复制下方显示的代码。",tbl:"桌子",syn:"同步错误：",tot:(n,p)=>"共 "+n+" 位宾客 · 已安排 "+p+" · 待安排 "+(n-p),drw:"宾客",dcl:"关闭",go:"跳到某张桌子…",bn:(n,g)=>"点击一张桌子来安排 "+n+(g?"（及其关联宾客）":"")}};
+imp:(a,b)=>"已导入（"+a+" 位宾客，"+b+" 张桌子）。旧方案已作为备份保留。",bad:"代码或文件无效：未作任何修改。",exp:"文件已导出；代码也显示在下方。",copied:"代码已复制。",copy2:"请复制下方显示的代码。",tbl:"桌子",syn:"同步错误：",tot:(n,p)=>"共 "+n+" 位宾客 · 已安排 "+p+" · 待安排 "+(n-p),sph:"🔍 搜索宾客",unpl:"未安排",nores:"无结果",drw:"宾客",dcl:"关闭",go:"跳到某张桌子…",bn:(n,g)=>"点击一张桌子来安排 "+n+(g?"（及其关联宾客）":"")}};
 let lang=(()=>{try{return localStorage.getItem('pdt_lang')}catch(e){}})()||'fr';
 if(!L[lang])lang='fr';
 const tx=(k,...a)=>{const v=L[lang][k]??L.fr[k];return typeof v=='function'?v(...a):v};
@@ -117,9 +121,9 @@ function applyLang(){
  document.querySelectorAll('h1').forEach(e=>e.textContent=tx('title'));
  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=tx(e.dataset.i));
  Object.entries({'#add':'add','#lk':'lk','#ul':'ul','#tr':'tr','#tk':'tk','#ex':'ex','#cp':'cp','#imf':'imf','#imt':'imt','#rs':'rs','#lgb':'lgb'}).forEach(([q,k])=>{const e=$(q);if(e)e.textContent=tx(k)});
- Object.entries({'#in':'ph','#bk':'bkp','#lgp':'lgp'}).forEach(([q,k])=>{const e=$(q);if(e)e.placeholder=tx(k)});
+ Object.entries({'#in':'ph','#bk':'bkp','#lgp':'lgp','#sq':'sph'}).forEach(([q,k])=>{const e=$(q);if(e)e.placeholder=tx(k)});
  document.querySelectorAll('.lang').forEach(b=>b.textContent=lang=='zh'?'Français':'中文');
- $('#dr').textContent='👥 '+tx('drw');$('#dc').textContent='▼ '+tx('dcl');gtSig=null;
+ $('#dr').textContent='👥';$('#dc').textContent='▼ '+tx('dcl');gtSig=null;
  $('#zh').hidden=lang!='zh';
  $('#st').innerHTML=shared?tx('sth')+' · <a href="#" id="lo">'+tx('lo')+'</a>':tx('stl');
  render()}
@@ -214,7 +218,7 @@ function setZ(nz,cx,cy){nz=Math.min(1.6,Math.max(.2,nz));const px=(MAIN.scrollLe
 function fit(){if(!S.tables.length){z=1;layout();return}
  const x0=Math.min(...S.tables.map(q=>q.x))-40,y0=Math.min(...S.tables.map(q=>q.y))-40,x1=Math.max(...S.tables.map(q=>q.x+tw(q)))+40,y1=Math.max(...S.tables.map(q=>q.y))+200;
  z=Math.min(1,Math.max(.2,Math.min(MAIN.clientWidth/(x1-x0),MAIN.clientHeight/(y1-y0))));layout();MAIN.scrollLeft=x0*z;MAIN.scrollTop=y0*z}
-function renderExtras(){layout();$('#tot').textContent=tx('tot',S.guests.length,S.guests.filter(g=>g.t).length);
+function renderExtras(){layout();search();$('#tot').textContent=tx('tot',S.guests.length,S.guests.filter(g=>g.t).length);
  $('#bn').style.display=pick?'flex':'none';
  if(pick){const g=S.guests.find(x=>x.id==pick);$('#bnt').textContent=g?tx('bn',g.n,g.g?1:0):''}
  const sg=S.tables.map(q=>q.id+q.n).join('|')+lang;
@@ -232,6 +236,19 @@ MAIN.addEventListener('touchstart',e=>{if(e.touches.length==2)pd=dist(e.touches)
 MAIN.addEventListener('touchmove',e=>{if(e.touches.length==2){e.preventDefault();const d=dist(e.touches),r=MAIN.getBoundingClientRect();
  if(pd)setZ(z*d/pd,(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,(e.touches[0].clientY+e.touches[1].clientY)/2-r.top);pd=d}},{passive:false});
 MAIN.addEventListener('touchend',()=>{pd=0});
+const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function search(){const q=norm($('#sq').value.trim()),el=$('#sr');if(!q){el.innerHTML='';return}
+ const rs=S.guests.filter(g=>norm(g.n).includes(q)).slice(0,30);
+ el.innerHTML=rs.length?rs.map(g=>{const t=S.tables.find(x=>x.id==g.t);return '<div class="g" data-f="'+g.id+'"><i style="background:'+gc(g.g)+'"></i><span>'+esc(g.n)+'</span><small>'+(t?esc(t.n):tx('unpl'))+'</small></div>'}).join(''):'<small>'+tx('nores')+'</small>'}
+function locate(q,gid){z=Math.max(z,.7);layout();MAIN.scrollLeft=(q.x+tw(q)/2)*z-MAIN.clientWidth/2;MAIN.scrollTop=(q.y+65)*z-MAIN.clientHeight/2;
+ const el=cv.querySelector('[data-t="'+q.id+'"]'),st=cv.querySelector('[data-u="'+gid+'"]');
+ [el,st].forEach(x=>{if(x){x.classList.add(x==el?'over':'hl');setTimeout(()=>x.classList.remove('over','hl'),2500)}})}
+$('#sq').oninput=search;
+$('#sr').addEventListener('click',e=>{const el=e.target.closest('[data-f]');if(!el)return;const g=S.guests.find(x=>x.id==el.dataset.f);if(!g)return;
+ const mob=innerWidth<=760,q=S.tables.find(x=>x.id==g.t);
+ if(mob)B.classList.remove('open');
+ if(q)locate(q,g.id);else{pick=g.id;render()}});
+$('#sb').onclick=()=>{B.classList.add('open');$('aside').scrollTop=0;setTimeout(()=>$('#sq').focus(),260)};
 applyLang();if(innerWidth<=760)fit();
 </script><script type="module">
 import {CFG} from './firebase-config.js';
