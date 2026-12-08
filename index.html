@@ -145,11 +145,11 @@ function render(){
  const un=S.guests.filter(g=>!g.t).sort((a,b)=>(b.g||0)-(a.g||0)||a.n.localeCompare(b.n));
  $('#list').innerHTML=un.map(g=>`<div class="g${pick==g.id?' on':''}" draggable="true" data-g="${g.id}"><input type="checkbox" data-s="${g.id}"${sel.has(g.id)?' checked':''}><i style="background:${gc(g.g)}"></i><span>${esc(g.n)}</span><b data-d="${g.id}">×</b></div>`).join('');
  $('#cnt').textContent=tx('cnt',S.guests.length-un.length,S.guests.length);
- cv.innerHTML=S.tables.map(t=>{const H=130,W=t.k=='k'?Math.max(130,Math.ceil(t.s/2)*34):130,gs=S.guests.filter(g=>g.t==t.id);let d='';
+ cv.innerHTML=S.tables.map(t=>{const H=130,W=t.k=='k'?Math.max(130,Math.ceil(t.s/2)*34):130,gs=S.guests.filter(g=>g.t==t.id),so=seatOrder(gs);let d='';
   for(let i=0;i<t.s;i++){let x,y;
    if(t.k=='r'){const a=i/t.s*2*Math.PI-Math.PI/2,r=W/2+14;x=W/2+r*Math.cos(a);y=W/2+r*Math.sin(a)}
    else{const p=(i+.5)/t.s*2*(W+H);if(p<W){x=p;y=-14}else if(p<W+H){x=W+14;y=p-W}else if(p<2*W+H){x=W-(p-W-H);y=H+14}else{x=-14;y=H-(p-2*W-H)}}
-   const g=gs[i];
+   const g=so[i];
    d+=`<div class="seat${g?' f':''}" style="left:${x-12}px;top:${y-12}px;${g?`background:${g.g?gc(g.g):'var(--ac)'}${pick==g.id?';box-shadow:0 0 0 3px var(--tx)':''}`:''}"${g?` data-u="${g.id}" title="${esc(g.n)}" draggable="true"`:''}>${g?esc(ini(g.n)):''}</div>`}
   return `<div class="tb ${t.k}" data-t="${t.id}" style="left:${t.x}px;top:${t.y}px;width:${W}px">${d}<div class="c"><span class="hd">✥</span><span class="nm" contenteditable="true">${esc(t.n)}</span><small>${gs.length}/${t.s}</small><div class="ct"><b data-m>−</b><b data-p>+</b><b data-x>×</b></div></div><div class="names" style="width:${Math.max(170,W+40)}px;left:${W/2-Math.max(170,W+40)/2}px">${sortNames(gs).map(g=>esc(g.n)).join(', ')}</div></div>`}).join('');
 renderExtras();
@@ -248,6 +248,8 @@ const isZh=n=>/^[\u3400-\u9fff]/.test(n.trim());
 const first=n=>n.trim().split(/\s+/)[0];
 function sortNames(a){return a.slice().sort((x,y)=>{const zx=isZh(x.n),zy=isZh(y.n);if(zx!=zy)return zx?1:-1;
  return zx?zhC.compare(x.n,y.n):(frC.compare(first(x.n),first(y.n))||frC.compare(x.n,y.n))})}
+function seatOrder(a){const o=sortNames(a),seen=new Set(),r=[];
+ o.forEach(x=>{if(seen.has(x.id))return;if(x.g){o.filter(y=>y.g==x.g).forEach(y=>{seen.add(y.id);r.push(y)})}else{seen.add(x.id);r.push(x)}});return r}
 $('#sq').oninput=search;
 $('#sr').addEventListener('click',e=>{const el=e.target.closest('[data-f]');if(!el)return;const g=S.guests.find(x=>x.id==el.dataset.f);if(!g)return;
  const mob=innerWidth<=760,q=S.tables.find(x=>x.id==g.t);
