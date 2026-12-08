@@ -151,7 +151,7 @@ function render(){
    else{const p=(i+.5)/t.s*2*(W+H);if(p<W){x=p;y=-14}else if(p<W+H){x=W+14;y=p-W}else if(p<2*W+H){x=W-(p-W-H);y=H+14}else{x=-14;y=H-(p-2*W-H)}}
    const g=so[i];
    d+=`<div class="seat${g?' f':''}" style="left:${x-12}px;top:${y-12}px;${g?`background:${g.g?gc(g.g):'var(--ac)'}${pick==g.id?';box-shadow:0 0 0 3px var(--tx)':''}`:''}"${g?` data-u="${g.id}" title="${esc(g.n)}" draggable="true"`:''}>${g?esc(ini(g.n)):''}</div>`}
-  return `<div class="tb ${t.k}" data-t="${t.id}" style="left:${t.x}px;top:${t.y}px;width:${W}px">${d}<div class="c"><span class="hd">✥</span><span class="nm" contenteditable="true">${esc(t.n)}</span><small>${gs.length}/${t.s}</small><div class="ct"><b data-m>−</b><b data-p>+</b><b data-x>×</b></div></div><div class="names" style="width:${Math.max(170,W+40)}px;left:${W/2-Math.max(170,W+40)/2}px">${sortNames(gs).map(g=>esc(g.n)).join(', ')}</div></div>`}).join('');
+  return `<div class="tb ${t.k}" data-t="${t.id}" style="left:${t.x}px;top:${t.y}px;width:${W}px">${d}<div class="c"><span class="hd">✥</span><span class="nm" contenteditable="true">${esc(t.n)}</span><small>${gs.length}/${t.s}</small><div class="ct"><b data-m>−</b><b data-p>+</b><b data-x>×</b></div></div><div class="names" style="width:${Math.max(170,W+40)}px;left:${W/2-Math.max(170,W+40)/2}px">${namesLine(gs)}</div></div>`}).join('');
 renderExtras();
 }
 function addTable(k){const n=S.tables.length,s=Math.max(2,Math.min(k=='k'?28:20,+$('#ns').value||8));
@@ -250,6 +250,8 @@ function sortNames(a){return a.slice().sort((x,y)=>{const zx=isZh(x.n),zy=isZh(y
  return zx?zhC.compare(x.n,y.n):(frC.compare(first(x.n),first(y.n))||frC.compare(x.n,y.n))})}
 function seatOrder(a){const o=sortNames(a),seen=new Set(),r=[];
  o.forEach(x=>{if(seen.has(x.id))return;if(x.g){o.filter(y=>y.g==x.g).forEach(y=>{seen.add(y.id);r.push(y)})}else{seen.add(x.id);r.push(x)}});return r}
+function namesLine(a){const o=seatOrder(a),out=[];
+ o.forEach((x,i)=>{if(i&&x.g&&o[i-1].g==x.g)out[out.length-1]+=' + '+esc(x.n);else out.push(esc(x.n))});return out.join(', ')}
 $('#sq').oninput=search;
 $('#sr').addEventListener('click',e=>{const el=e.target.closest('[data-f]');if(!el)return;const g=S.guests.find(x=>x.id==el.dataset.f);if(!g)return;
  const mob=innerWidth<=760,q=S.tables.find(x=>x.id==g.t);
